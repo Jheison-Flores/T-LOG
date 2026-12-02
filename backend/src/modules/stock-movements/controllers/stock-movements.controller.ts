@@ -10,6 +10,8 @@ import {
   Req,
   Res,
   Query,
+  Patch,
+  Delete,
 } from '@nestjs/common';
 
 import { Request as ExpressRequest } from 'express';
@@ -21,6 +23,7 @@ import { StockMovementExportService } from '../services/stock-movement-export.se
 import { CreateStockMovementDto } from '../dto/create-stock-movement.dto';
 
 import { CreateBatchStockMovementDto } from '../dto/create-batch-stock-movement.dto';
+import { UpdateVoucherLineDto } from '../dto/update-voucher-line.dto';
 
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 
@@ -172,5 +175,17 @@ export class StockMovementsController {
       'Content-Length': buffer.length,
     });
     response.end(buffer);
+  }
+
+  @Patch(':id')
+  @Roles('ADMIN', 'LOGISTICS')
+  updateMovement(@Req() req: RequestWithUser, @Param('id', ParseIntPipe) id: number, @Body() dto: UpdateVoucherLineDto) {
+    return this.stockMovementsService.updateMovement(id, dto, req.user.id);
+  }
+
+  @Delete(':id')
+  @Roles('ADMIN', 'LOGISTICS')
+  deleteMovement(@Req() req: RequestWithUser, @Param('id', ParseIntPipe) id: number) {
+    return this.stockMovementsService.deleteMovement(id, req.user.id);
   }
 }

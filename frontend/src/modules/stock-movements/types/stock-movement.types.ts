@@ -15,6 +15,7 @@ export interface MovementProduct {
   internalCode?: string;
   name: string;
   unit: string;
+  isActive?: boolean;
 }
 
 export interface MovementWarehouse {
@@ -74,6 +75,22 @@ export interface CreateStockMovementDto {
   destinationWarehouseId?: number;
   reason?: string;
   reference?: string;
+  voucherDate?: string;
+  voucherPersonnel?: string;
+  voucherShift?: string;
+  deliveredBy?: string;
+  receivedBy?: string;
+  areaManager?: string;
+  voucherComments?: string;
+}
+
+export interface UpdateVoucherLineDto {
+  movementType?: Exclude<MovementType, "TRANSFER">;
+  productId?: number;
+  quantity?: number;
+  unitCost?: number;
+  currency?: CostCurrency;
+  reason?: string;
   voucherDate?: string;
   voucherPersonnel?: string;
   voucherShift?: string;

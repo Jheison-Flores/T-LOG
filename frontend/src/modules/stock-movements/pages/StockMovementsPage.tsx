@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Download, Eye, LoaderCircle, Plus } from "lucide-react";
+import { Download, Eye, LoaderCircle, Plus, Pencil, Trash2 } from "lucide-react";
 import { StockMovementModal } from "../components/StockMovementModal";
+import { EditVoucherLineModal } from "../components/EditVoucherLineModal";
 import { Button } from "@/components/ui";
 import { Card } from "@/components/ui/Card";
 import { useWarehouses } from "@/modules/warehouses/hooks/useWarehouses";
@@ -9,6 +10,8 @@ import {
   useDownloadStockMovementVouchers,
   useDownloadStockMovementPdf,
   useStockMovements,
+  useUpdateVoucherLine,
+  useDeleteVoucherLine,
 } from "../hooks/useStockMovements";
 
 import type {
@@ -86,6 +89,8 @@ export function StockMovementsPage() {
   } = useStockMovements();
   const downloadMovementPdf = useDownloadStockMovementPdf();
   const downloadVoucherRange = useDownloadStockMovementVouchers();
+  const updateVoucherLine = useUpdateVoucherLine();
+  const deleteVoucherLine = useDeleteVoucherLine();
   const { data: warehouses = [] } = useWarehouses();
   const movementWarehouses = warehouses.filter((warehouse) =>
     warehouse.isActive && (warehouse.type === "MINE" || warehouse.type === "MAIN" || warehouse.type === "CENTRAL"),
@@ -101,6 +106,8 @@ export function StockMovementsPage() {
     selectedMovement,
     setSelectedMovement,
   ] = useState<StockMovement | null>(null);
+  const [editingVoucherLine, setEditingVoucherLine] = useState<StockMovement | null>(null);
+  const [mutationError, setMutationError] = useState("");
 
   const [downloadingPdfId, setDownloadingPdfId] = useState<number | null>(null);
   const [voucherFromDate, setVoucherFromDate] = useState(() => {
@@ -554,7 +561,7 @@ export function StockMovementsPage() {
 
               <tbody className="divide-y divide-gray-100">
 
-                {filteredMovements.map(
+        {filteredMovements.map(
                   (movement) => {
 
                     const product =
@@ -730,7 +737,13 @@ export function StockMovementsPage() {
 
                         <td className="px-5 py-4">
 
-                          <div className="flex justify-end">
+                          <div className="flex justify-end gap-1">
+                            {movement.movementType !== "TRANSFER" && (
+                              <>
+                                <button type="button" title="Editar movimiento" onClick={() => { setMutationError(""); setEditingVoucherLine(movement); }} className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-700"><Pencil size={16} /></button>
+                                <button type="button" title="Eliminar movimiento" onClick={() => { if (window.confirm(`¿Eliminar el movimiento #${movement.id} y revertir su efecto en inventario?`)) { setMutationError(""); deleteVoucherLine.mutate(movement.id, { onError: (error: any) => setMutationError(error?.response?.data?.message ?? "No se pudo eliminar el movimiento.") }); } }} disabled={deleteVoucherLine.isPending} className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"><Trash2 size={16} /></button>
+                              </>
+                            )}
 
                             <button
                               type="button"
@@ -1044,6 +1057,8 @@ export function StockMovementsPage() {
 
         </div>
       )}
+      {mutationError && <div role="alert" className="fixed bottom-5 right-5 z-[60] max-w-md rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-lg">{mutationError}<button className="ml-3 font-bold" onClick={() => setMutationError("")}>×</button></div>}
+      {editingVoucherLine && <EditVoucherLineModal movement={editingVoucherLine} saving={updateVoucherLine.isPending} serverError={mutationError} onClose={() => setEditingVoucherLine(null)} onSave={data => updateVoucherLine.mutate({ id: editingVoucherLine.id, data }, { onSuccess: () => { setMutationError(""); setEditingVoucherLine(null); }, onError: (error: any) => { const message = error?.response?.data?.message; setMutationError(Array.isArray(message) ? message.join("\n") : message ?? "No se pudo actualizar el movimiento."); } })} />}
     <StockMovementModal
         open={movementModalOpen}
         onClose={() =>

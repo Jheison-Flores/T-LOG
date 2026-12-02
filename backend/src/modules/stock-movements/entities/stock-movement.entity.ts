@@ -31,7 +31,7 @@ export class StockMovement {
   @JoinColumn({
     name: 'source_inventory_id',
   })
-  sourceInventory?: Inventory;
+  sourceInventory?: Inventory | null;
 
   // ============================================================
   // INVENTARIO DESTINO
@@ -44,7 +44,7 @@ export class StockMovement {
   @JoinColumn({
     name: 'destination_inventory_id',
   })
-  destinationInventory?: Inventory;
+  destinationInventory?: Inventory | null;
 
   // ============================================================
   // TIPO DE MOVIMIENTO

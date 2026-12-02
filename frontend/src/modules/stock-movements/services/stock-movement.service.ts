@@ -4,6 +4,7 @@ import type {
   CreateBatchStockMovementDto,
   CreateStockMovementDto,
   StockMovement,
+  UpdateVoucherLineDto,
 } from "../types/stock-movement.types";
 
 class StockMovementService {
@@ -68,6 +69,14 @@ class StockMovementService {
       );
 
     return response.data;
+  }
+
+  async updateVoucherLine(id: number, data: UpdateVoucherLineDto): Promise<StockMovement> {
+    return (await api.patch<StockMovement>(`/stock-movements/${id}`, data)).data;
+  }
+
+  async deleteVoucherLine(id: number): Promise<void> {
+    await api.delete(`/stock-movements/${id}`);
   }
 
   async downloadPdf(movement: StockMovement): Promise<void> {

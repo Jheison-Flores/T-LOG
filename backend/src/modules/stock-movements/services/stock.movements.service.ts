@@ -26,6 +26,7 @@ import { InventoryService } from '../../inventory/services/inventory.service';
 import { CreateStockMovementDto } from '../dto/create-stock-movement.dto';
 
 import { CreateBatchStockMovementDto } from '../dto/create-batch-stock-movement.dto';
+import { UpdateVoucherLineDto } from '../dto/update-voucher-line.dto';
 
 import { MovementType } from '../entities/movement-type.enum';
 
@@ -694,6 +695,135 @@ export class StockMovementsService {
     }
 
     return movement;
+  }
+
+  private async getMovementForEdit(manager: EntityManager, id: number, userId: number): Promise<{ movement: StockMovement; user: User; warehouseId: number }> {
+    const user = await this.getAuthenticatedUser(userId, manager);
+    const repository = manager.getRepository(StockMovement);
+    const locked = await repository.createQueryBuilder('movement')
+      .setLock('pessimistic_write')
+      .where('movement.id = :id', { id })
+      .getOne();
+    if (!locked) throw new NotFoundException('Movimiento no encontrado.');
+    const movement = await repository.findOne({
+      where: { id },
+      relations: { sourceInventory: { product: true, warehouse: true }, destinationInventory: { product: true, warehouse: true } },
+    });
+    if (!movement || movement.movementType === MovementType.TRANSFER) {
+      throw new NotFoundException('El movimiento no existe o es una transferencia.');
+    }
+    const warehouseId = movement.sourceInventory?.warehouse.id ?? movement.destinationInventory?.warehouse.id;
+    if (!warehouseId) throw new BadRequestException('El movimiento no tiene un almacén asociado.');
+    if (!this.hasGlobalAccess(user) && user.warehouse?.id !== warehouseId) throw new NotFoundException('Movimiento no encontrado.');
+    return { movement, user, warehouseId };
+  }
+
+  private isStockIncrease(type: MovementType): boolean {
+    return type === MovementType.ENTRY || type === MovementType.ADJUSTMENT_IN;
+  }
+
+  private async reverseMovementEffect(manager: EntityManager, movement: StockMovement): Promise<void> {
+    const inventory = this.isStockIncrease(movement.movementType) ? movement.destinationInventory : movement.sourceInventory;
+    if (!inventory) throw new BadRequestException('No se encontró el inventario asociado al movimiento.');
+    const locked = await manager.findOne(Inventory, { where: { id: inventory.id }, lock: { mode: 'pessimistic_write' } });
+    if (!locked) throw new NotFoundException('No se encontró el inventario asociado al vale.');
+    const quantity = Number(movement.quantity);
+    if (this.isStockIncrease(movement.movementType)) {
+      if (Number(locked.quantity) < quantity) throw new BadRequestException(`No se puede revertir este ingreso: solo quedan ${locked.quantity} unidades en ${inventory.warehouse.name}.`);
+      locked.quantity = Number(locked.quantity) - quantity;
+    } else {
+      locked.quantity = Number(locked.quantity) + quantity;
+    }
+    await manager.save(Inventory, locked);
+  }
+
+  private async applyMovementEffect(manager: EntityManager, movement: StockMovement, warehouseId: number, productId: number): Promise<void> {
+    if (!productId) throw new BadRequestException('No se encontró el producto asociado al vale.');
+    let inventory = await manager.findOne(Inventory, {
+      where: { product: { id: productId }, warehouse: { id: warehouseId } },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!inventory && this.isStockIncrease(movement.movementType)) {
+      const product = await manager.findOneBy(Product, { id: productId });
+      const warehouse = await manager.findOneBy(Warehouse, { id: warehouseId });
+      if (!product || !warehouse) throw new NotFoundException('Producto o almacén no encontrado.');
+      inventory = manager.create(Inventory, { product, warehouse, quantity: 0 });
+    }
+    if (!inventory) throw new NotFoundException('No se encontró el inventario del producto.');
+    const [product, warehouse] = await Promise.all([
+      manager.findOneBy(Product, { id: productId }),
+      manager.findOneBy(Warehouse, { id: warehouseId }),
+    ]);
+    if (!product || !warehouse) throw new NotFoundException('Producto o almacén no encontrado.');
+    const quantity = Number(movement.quantity);
+    if (this.isStockIncrease(movement.movementType)) inventory.quantity = Number(inventory.quantity) + quantity;
+    else {
+      if (Number(inventory.quantity) < quantity) throw new BadRequestException(`Stock insuficiente para guardar el movimiento: ${product.name} tiene ${inventory.quantity} y se requieren ${quantity}.`);
+      inventory.quantity = Number(inventory.quantity) - quantity;
+    }
+    await manager.save(Inventory, inventory);
+    inventory.product = product;
+    inventory.warehouse = warehouse;
+    movement.sourceInventory = this.isStockIncrease(movement.movementType) ? null : inventory;
+    movement.destinationInventory = this.isStockIncrease(movement.movementType) ? inventory : null;
+  }
+
+  async updateMovement(id: number, dto: UpdateVoucherLineDto, userId: number): Promise<StockMovement> {
+    await this.dataSource.transaction(async (manager) => {
+      const { movement, warehouseId } = await this.getMovementForEdit(manager, id, userId);
+      const oldProductId = movement.sourceInventory?.product.id ?? movement.destinationInventory?.product.id;
+      if (!oldProductId) throw new BadRequestException('No se encontró el producto del movimiento.');
+      const nextProductId = dto.productId ?? oldProductId;
+      const nextType = dto.movementType ?? movement.movementType;
+      if (nextType === MovementType.TRANSFER) throw new BadRequestException('Las transferencias no se pueden editar desde el historial.');
+      if (movement.voucherPrefix && nextType !== MovementType.ENTRY && nextType !== MovementType.OUTPUT) throw new BadRequestException('Un vale solo puede ser entrada o salida.');
+      const product = await manager.findOne(Product, { where: { id: nextProductId } });
+      if (!product || !product.isActive) throw new NotFoundException('Producto no encontrado o inactivo.');
+      await this.reverseMovementEffect(manager, movement);
+      if (movement.voucherPrefix && nextType !== movement.movementType) {
+        const nextPrefix = nextType === MovementType.ENTRY ? 'E' : 'S';
+        const latest = await manager.getRepository(StockMovement).createQueryBuilder('movement')
+          .leftJoin('movement.sourceInventory', 'sourceInventory')
+          .leftJoin('sourceInventory.warehouse', 'sourceWarehouse')
+          .leftJoin('movement.destinationInventory', 'destinationInventory')
+          .leftJoin('destinationInventory.warehouse', 'destinationWarehouse')
+          .select('MAX(movement.voucherNumber)', 'max')
+          .where('movement.voucherSeries = :series AND movement.voucherPrefix = :prefix', { series: movement.voucherSeries, prefix: nextPrefix })
+          .andWhere('(sourceWarehouse.id = :warehouseId OR destinationWarehouse.id = :warehouseId)', { warehouseId })
+          .getRawOne<{ max: string | null }>();
+        movement.voucherPrefix = nextPrefix;
+        movement.voucherNumber = Number(latest?.max ?? 0) + 1;
+      }
+      movement.movementType = nextType;
+      movement.quantity = Number(dto.quantity ?? movement.quantity);
+      movement.unitCost = dto.unitCost ?? movement.unitCost;
+      movement.currency = dto.currency ?? movement.currency;
+      movement.totalCost = movement.unitCost == null ? null : Number((movement.quantity * Number(movement.unitCost)).toFixed(2));
+      movement.reason = dto.reason ?? movement.reason;
+      movement.voucherDate = dto.voucherDate ?? movement.voucherDate;
+      movement.voucherPersonnel = dto.voucherPersonnel ?? movement.voucherPersonnel;
+      movement.voucherShift = dto.voucherShift ?? movement.voucherShift;
+      movement.deliveredBy = dto.deliveredBy ?? movement.deliveredBy;
+      movement.receivedBy = dto.receivedBy ?? movement.receivedBy;
+      movement.areaManager = dto.areaManager ?? movement.areaManager;
+      movement.voucherComments = dto.voucherComments ?? movement.voucherComments;
+      if (nextProductId !== oldProductId) {
+        movement.sourceInventory = null;
+        movement.destinationInventory = null;
+      }
+      await this.applyMovementEffect(manager, movement, warehouseId, nextProductId);
+      await manager.save(StockMovement, movement);
+    });
+    return this.findOne(id, userId);
+  }
+
+  async deleteMovement(id: number, userId: number): Promise<{ deleted: true }> {
+    await this.dataSource.transaction(async (manager) => {
+      const { movement } = await this.getMovementForEdit(manager, id, userId);
+      await this.reverseMovementEffect(manager, movement);
+      await manager.remove(StockMovement, movement);
+    });
+    return { deleted: true };
   }
 
   // ============================================================

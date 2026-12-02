@@ -6,6 +6,7 @@ import type {
   CreateBatchStockMovementDto,
   CreateStockMovementDto,
   StockMovement,
+  UpdateVoucherLineDto,
 } from "../types/stock-movement.types";
 
 // ============================================================
@@ -83,6 +84,22 @@ export function useCreateBatchStockMovement() {
     onSuccess: () => {
       invalidateStockData(queryClient);
     },
+  });
+}
+
+export function useUpdateVoucherLine() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateVoucherLineDto }) => stockMovementService.updateVoucherLine(id, data),
+    onSuccess: () => invalidateStockData(queryClient),
+  });
+}
+
+export function useDeleteVoucherLine() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => stockMovementService.deleteVoucherLine(id),
+    onSuccess: () => invalidateStockData(queryClient),
   });
 }
 
