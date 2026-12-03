@@ -2,6 +2,7 @@ import type {
   CSSProperties,
   ReactNode,
 } from "react";
+import { useCallback, useEffect } from "react";
 
 import {
   X,
@@ -23,6 +24,7 @@ interface ModalProps {
   size?: ModalSize;
   width?: string;
   closeOnBackdrop?: boolean;
+  confirmOnClose?: boolean;
 }
 
 const sizeClasses: Record<ModalSize, string> = {
@@ -42,16 +44,13 @@ export function Modal({
   size = "md",
   width,
   closeOnBackdrop = true,
+  confirmOnClose = false,
 }: ModalProps) {
-  if (!open) {
-    return null;
-  }
-
   const modalStyle: CSSProperties =
     size === "2xl"
       ? {
           height: "88vh",
-          minHeight: "650px",
+          minHeight: "min(650px, 84vh)",
           maxHeight: "92vh",
         }
       : size === "full"
@@ -63,6 +62,32 @@ export function Modal({
             maxHeight: "92vh",
           };
 
+  const requestClose = useCallback(() => {
+    if (
+      confirmOnClose &&
+      !window.confirm("¿Quieres salir? Se perderán los cambios que no hayas guardado.")
+    ) {
+      return;
+    }
+    onClose();
+  }, [confirmOnClose, onClose]);
+
+  useEffect(() => {
+    if (!open || !confirmOnClose) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        requestClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmOnClose, open, requestClose]);
+
+  if (!open) {
+    return null;
+  }
+
   const handleBackdropClick = (
     event: React.MouseEvent<HTMLDivElement>,
   ) => {
@@ -71,7 +96,7 @@ export function Modal({
     }
 
     if (closeOnBackdrop) {
-      onClose();
+      requestClose();
     }
   };
 
@@ -131,7 +156,7 @@ export function Modal({
           <button
             type="button"
             title="Cerrar"
-            onClick={onClose}
+            onClick={requestClose}
             className="
               flex
               h-9

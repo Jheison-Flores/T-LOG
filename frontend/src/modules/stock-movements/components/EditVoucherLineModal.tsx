@@ -36,8 +36,17 @@ export function EditVoucherLineModal({ movement, saving = false, serverError = "
   const [comments, setComments] = useState(movement.voucherComments ?? "");
   const [error, setError] = useState("");
 
+  const requestClose = () => {
+    if (window.confirm("¿Deseas salir? Se perderán los cambios que no hayas guardado.")) onClose();
+  };
+
   useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        requestClose();
+      }
+    };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
@@ -61,7 +70,7 @@ export function EditVoucherLineModal({ movement, saving = false, serverError = "
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4" onMouseDown={event => event.target === event.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4" onMouseDown={event => event.target === event.currentTarget && requestClose()}>
       <form onSubmit={submit} className="max-h-[94vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
         <header className="flex items-start justify-between gap-4">
           <div>
@@ -69,7 +78,7 @@ export function EditVoucherLineModal({ movement, saving = false, serverError = "
             <h2 className="mt-1 text-xl font-bold text-slate-900">Editar movimiento</h2>
             <p className="mt-1 text-sm text-slate-500">{warehouse?.name ?? "Almacén"} · se actualizará el inventario.</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Cerrar"><X size={20} /></button>
+           <button type="button" onClick={requestClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Cerrar"><X size={20} /></button>
         </header>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -114,7 +123,7 @@ export function EditVoucherLineModal({ movement, saving = false, serverError = "
 
         {(error || serverError) && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error || serverError}</p>}
         <footer className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+          <button type="button" onClick={requestClose} className="rounded-xl px-4 py-2.5 font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
           <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"><Pencil size={16} />{saving ? "Guardando…" : "Guardar cambios"}</button>
         </footer>
       </form>

@@ -102,7 +102,7 @@ export function RemissionGuideDetailModal({
         onClose
       }
       title={`Guía de Remisión ${guide.fullNumber}`}
-      size="xl"
+      size="2xl"
     >
       <div className="space-y-6">
         {/* INFORMACIÓN GENERAL */}

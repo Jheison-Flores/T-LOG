@@ -27,6 +27,7 @@ import {
 import {
   InventoryTable,
 } from "../components/InventoryTable";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 import { inventoryService } from "../services/inventory.service";
 
 import type {
@@ -132,6 +133,11 @@ export function InventoryPage() {
       return true;
     });
   }, [inventory, search, selectedWarehouseId, categoryId, stockStatus]);
+
+  const inventoryPagination = useProgressivePagination(
+    visibleInventory,
+    `${search}|${selectedWarehouseId ?? "all"}|${categoryId ?? "all"}|${stockStatus}`,
+  );
 
   // ============================================================
   // ALMACENES
@@ -548,10 +554,21 @@ export function InventoryPage() {
         !isError && (
 
           <InventoryTable
-            inventory={visibleInventory}
+            inventory={inventoryPagination.visibleItems}
           />
 
         )}
+
+      {!isLoading && !isError && (
+        <PaginationControls
+          page={inventoryPagination.page}
+          totalPages={inventoryPagination.totalPages}
+          total={visibleInventory.length}
+          rangeStart={inventoryPagination.rangeStart}
+          rangeEnd={inventoryPagination.rangeEnd}
+          onPageChange={inventoryPagination.setPage}
+        />
+      )}
 
     </div>
 

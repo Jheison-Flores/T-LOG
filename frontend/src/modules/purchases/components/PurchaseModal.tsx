@@ -1161,6 +1161,7 @@ export function PurchaseModal({
       : "Nueva orden de compra"
   }
   size="2xl"
+  confirmOnClose
 >
       {/* =======================================================
           CONTENEDOR CON SCROLL

@@ -439,6 +439,19 @@ export class StockMovementExportService {
     left = x;
     signatureWidths.forEach((signatureWidth, index) => {
       doc.rect(left, y, signatureWidth, footerHeight).lineWidth(0.8).strokeColor(border).stroke();
+      const signature = index === 0
+        ? selected.deliveredSignature
+        : index === 2
+          ? selected.receivedSignature
+          : undefined;
+      if (signature?.startsWith('data:image/png;base64,')) {
+        try {
+          const image = Buffer.from(signature.slice('data:image/png;base64,'.length), 'base64');
+          doc.image(image, left + 14, y + 8, { fit: [signatureWidth - 28, 40], align: 'center', valign: 'center' });
+        } catch {
+          // An invalid optional signature should not prevent voucher downloads.
+        }
+      }
       doc.moveTo(left + 12, y + 55).lineTo(left + signatureWidth - 12, y + 55)
         .lineWidth(0.7).strokeColor(border).stroke();
       doc.font('Helvetica').fontSize(index === 1 ? 6 : 8).fillColor('#111111')

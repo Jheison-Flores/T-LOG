@@ -102,6 +102,7 @@ export function PurchaseDetailModal({
         onClose
       }
       title={`Orden de Compra ${purchase.purchaseOrderNumber}`}
+      size="2xl"
     >
       <div className="space-y-6">
         {/* =====================================================

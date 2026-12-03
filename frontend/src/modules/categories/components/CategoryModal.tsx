@@ -311,6 +311,7 @@ export function CategoryModal({
     <Modal
       open={open}
       onClose={onClose}
+      confirmOnClose
       title={
         isEditing
           ? "Editar categoría"

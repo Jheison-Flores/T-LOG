@@ -58,6 +58,8 @@ export interface StockMovement {
   receivedBy?: string | null;
   areaManager?: string | null;
   voucherComments?: string | null;
+  deliveredSignature?: string | null;
+  receivedSignature?: string | null;
   sourceInventory?: StockMovementInventory;
   destinationInventory?: StockMovementInventory;
   user: MovementUser;
@@ -82,6 +84,8 @@ export interface CreateStockMovementDto {
   receivedBy?: string;
   areaManager?: string;
   voucherComments?: string;
+  deliveredSignature?: string;
+  receivedSignature?: string;
 }
 
 export interface UpdateVoucherLineDto {
@@ -98,6 +102,8 @@ export interface UpdateVoucherLineDto {
   receivedBy?: string;
   areaManager?: string;
   voucherComments?: string;
+  deliveredSignature?: string;
+  receivedSignature?: string;
 }
 
 export interface CreateBatchStockMovementDetailDto {
@@ -122,4 +128,6 @@ export interface CreateBatchStockMovementDto {
   receivedBy?: string;
   areaManager?: string;
   voucherComments?: string;
+  deliveredSignature?: string;
+  receivedSignature?: string;
 }

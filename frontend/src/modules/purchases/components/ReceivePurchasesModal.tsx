@@ -226,6 +226,7 @@ export function ReceivePurchaseModal({
         onClose
       }
       title="Confirmar recepción"
+      confirmOnClose
     >
       <div className="space-y-5">
         <div

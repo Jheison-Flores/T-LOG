@@ -252,6 +252,7 @@ export function SupplierModal({
       onClose={
         onClose
       }
+      confirmOnClose
 
       title={
         defaultValues

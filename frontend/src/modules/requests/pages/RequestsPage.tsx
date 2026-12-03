@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/modules/auth/contexts/AuthContexts";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 
 import {
   Button,
@@ -281,6 +282,8 @@ export function RequestsPage() {
         search,
       ],
     );
+
+  const requestPagination = useProgressivePagination(filteredRequests, search);
 
   // ============================================================
   // SOLICITANTE POR DEFECTO
@@ -721,7 +724,7 @@ export function RequestsPage() {
 
       <RequestTable
         requests={
-          filteredRequests
+          requestPagination.visibleItems
         }
 
         canApprove={
@@ -748,6 +751,7 @@ export function RequestsPage() {
           handleDownloadExcel
         }
       />
+      <PaginationControls page={requestPagination.page} totalPages={requestPagination.totalPages} total={filteredRequests.length} rangeStart={requestPagination.rangeStart} rangeEnd={requestPagination.rangeEnd} onPageChange={requestPagination.setPage} />
 
       {/* =====================================================
           NUEVO REQUERIMIENTO

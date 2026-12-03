@@ -16,6 +16,7 @@ import {
 import {
   Input,
 } from "@/components/ui/Input";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 
 import {
   useAuth,
@@ -283,6 +284,8 @@ export function RouteSheetsPage() {
       ],
     );
 
+  const routeSheetPagination = useProgressivePagination(filteredRouteSheets, search);
+
   // ============================================================
   // CREAR
   // ============================================================
@@ -522,8 +525,9 @@ export function RouteSheetsPage() {
 
       <RouteSheetTable
         routeSheets={
-          filteredRouteSheets
+          routeSheetPagination.visibleItems
         }
+
 
         onView={
           setDetailRouteSheet
@@ -545,6 +549,7 @@ export function RouteSheetsPage() {
           downloadingExcelId
         }
       />
+      <PaginationControls page={routeSheetPagination.page} totalPages={routeSheetPagination.totalPages} total={filteredRouteSheets.length} rangeStart={routeSheetPagination.rangeStart} rangeEnd={routeSheetPagination.rangeEnd} onPageChange={routeSheetPagination.setPage} />
 
       {/* CREAR */}
 

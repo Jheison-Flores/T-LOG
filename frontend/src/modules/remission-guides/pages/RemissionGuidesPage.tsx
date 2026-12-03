@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
 import { useAuth } from "@/modules/auth/contexts/AuthContexts";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 
 import { useRequests } from "@/modules/requests/hooks/useRequests";
 
@@ -232,6 +233,11 @@ export function RemissionGuidesPage() {
     dateFrom,
     dateTo,
   ]);
+
+  const guidePagination = useProgressivePagination(
+    filteredGuides,
+    `${search}|${guideTypeFilter}|${sourceWarehouseFilter}|${destinationWarehouseFilter}|${dateFrom}|${dateTo}`,
+  );
 
   const hasActiveFilters = Boolean(
     search.trim() ||
@@ -654,13 +660,14 @@ export function RemissionGuidesPage() {
       ===================================================== */}
 
       <RemissionGuideTable
-        guides={filteredGuides}
+        guides={guidePagination.visibleItems}
         onView={setDetailGuide}
         onDownloadPdf={handleDownloadPdf}
         onDownloadExcel={handleDownloadExcel}
         downloadingPdfId={downloadingPdfId}
         downloadingExcelId={downloadingExcelId}
       />
+      <PaginationControls page={guidePagination.page} totalPages={guidePagination.totalPages} total={filteredGuides.length} rangeStart={guidePagination.rangeStart} rangeEnd={guidePagination.rangeEnd} onPageChange={guidePagination.setPage} />
 
       {/* =====================================================
           MODAL

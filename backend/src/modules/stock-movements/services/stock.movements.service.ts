@@ -225,6 +225,8 @@ export class StockMovementsService {
             | 'receivedBy'
             | 'areaManager'
             | 'voucherComments'
+            | 'deliveredSignature'
+            | 'receivedSignature'
           >
         | undefined;
 
@@ -293,6 +295,8 @@ export class StockMovementsService {
           receivedBy: dto.receivedBy.trim(),
           areaManager: dto.areaManager?.trim() || undefined,
           voucherComments: dto.voucherComments?.trim() || undefined,
+          deliveredSignature: dto.deliveredSignature || undefined,
+          receivedSignature: dto.receivedSignature || undefined,
         };
       }
 
@@ -807,6 +811,8 @@ export class StockMovementsService {
       movement.receivedBy = dto.receivedBy ?? movement.receivedBy;
       movement.areaManager = dto.areaManager ?? movement.areaManager;
       movement.voucherComments = dto.voucherComments ?? movement.voucherComments;
+      movement.deliveredSignature = dto.deliveredSignature ?? movement.deliveredSignature;
+      movement.receivedSignature = dto.receivedSignature ?? movement.receivedSignature;
       if (nextProductId !== oldProductId) {
         movement.sourceInventory = null;
         movement.destinationInventory = null;
@@ -941,6 +947,8 @@ export class StockMovementsService {
       areaManager: dto.areaManager,
 
       voucherComments: dto.voucherComments,
+      deliveredSignature: dto.deliveredSignature,
+      receivedSignature: dto.receivedSignature,
 
       destinationInventory: inventory,
 
@@ -1043,6 +1051,8 @@ export class StockMovementsService {
       areaManager: dto.areaManager,
 
       voucherComments: dto.voucherComments,
+      deliveredSignature: dto.deliveredSignature,
+      receivedSignature: dto.receivedSignature,
 
       sourceInventory: inventory,
 

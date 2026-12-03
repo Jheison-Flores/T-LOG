@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { ProductSearchSelect } from "@/components/selectors/ProductSearchSelect";
+import { useInventory } from "@/modules/inventory/hooks/UseInventory";
+import { useAuth } from "@/modules/auth/contexts/AuthContexts";
 
 import type { Product } from "@/modules/products/types/product.types";
 import type { Warehouse } from "@/modules/warehouses/types/warehouse.types";
@@ -81,6 +83,8 @@ export function RemissionGuideModal({
   onClose,
   onSubmit,
 }: Props) {
+  const { data: inventory = [], isLoading: inventoryLoading } = useInventory(undefined, open);
+  const { user } = useAuth();
   const [guideType, setGuideType] =
     useState<RemissionGuideType>("REQUEST");
   const [requestId, setRequestId] = useState("");
@@ -136,6 +140,23 @@ export function RemissionGuideModal({
   const selectedProductIds = lines
     .map((line) => Number(line.productId))
     .filter((id) => id > 0);
+
+  const sourceWarehouseId = useMemo(() => {
+    if (guideType === "REQUEST") {
+      return inventory.find((row) => /lima|central/i.test(row.warehouse.name))?.warehouse.id;
+    }
+    if (user?.warehouse?.id) return user.warehouse.id;
+    return inventory.find((row) => /lima|central/i.test(row.warehouse.name))?.warehouse.id;
+  }, [guideType, inventory, user?.warehouse?.id]);
+
+  const getInsufficientStock = (line: GuideLine) => {
+    if (inventoryLoading || guideType === "EXTERNAL_SERVICE" || !line.productId || !sourceWarehouseId) return null;
+    const available = Number(inventory.find((row) =>
+      row.product.id === Number(line.productId) && row.warehouse.id === sourceWarehouseId,
+    )?.quantity ?? 0);
+    const required = Number(line.quantity || 0);
+    return required > available ? { available, required } : null;
+  };
 
   const resetForType = (type: RemissionGuideType) => {
     setGuideType(type);
@@ -379,7 +400,7 @@ export function RemissionGuideModal({
   if (!open) return null;
 
   return (
-    <Modal open={open} onClose={onClose} title="Nueva guía de remisión" size="2xl">
+    <Modal open={open} onClose={onClose} title="Nueva guía de remisión" size="2xl" confirmOnClose>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label className="mb-2 block text-sm font-semibold text-gray-700">
@@ -576,7 +597,7 @@ export function RemissionGuideModal({
               </thead>
               <tbody>
                 {lines.map((line, index) => (
-                  <tr key={`${line.requestDetailId ?? "manual"}-${index}`} className="border-t border-gray-100">
+                  <tr key={`${line.requestDetailId ?? "manual"}-${index}`} className={`border-t ${getInsufficientStock(line) ? "border-red-200 bg-red-50" : "border-gray-100"}`}>
                     <td className="px-4 py-3">
                       {guideType === "REQUEST" ? (
                         <span className="font-medium text-gray-800">{line.description}</span>
@@ -603,6 +624,11 @@ export function RemissionGuideModal({
                             </button>
                           )}
                         </div>
+                      )}
+                      {getInsufficientStock(line) && (
+                        <p className="mt-2 rounded-md bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">
+                          Stock insuficiente: disponible {getInsufficientStock(line)!.available}; requiere {getInsufficientStock(line)!.required}. Quita el producto o ajusta la cantidad.
+                        </p>
                       )}
                     </td>
                     <td className="px-4 py-3 text-center">

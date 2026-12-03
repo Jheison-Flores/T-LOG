@@ -527,6 +527,7 @@ export function DeliverRequestModal({
         onClose
       }
       title="Despachar solicitud"
+      confirmOnClose
     >
       <div className="space-y-5">
 

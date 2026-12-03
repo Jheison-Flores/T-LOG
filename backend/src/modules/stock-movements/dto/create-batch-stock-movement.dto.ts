@@ -150,4 +150,12 @@ export class CreateBatchStockMovementDto {
   @IsOptional()
   @IsString()
   voucherComments?: string;
+
+  @IsOptional()
+  @IsString()
+  deliveredSignature?: string;
+
+  @IsOptional()
+  @IsString()
+  receivedSignature?: string;
 }

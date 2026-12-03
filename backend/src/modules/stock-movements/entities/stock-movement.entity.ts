@@ -160,6 +160,12 @@ export class StockMovement {
   @Column({ name: 'voucher_comments', type: 'text', nullable: true })
   voucherComments?: string | null;
 
+  @Column({ name: 'delivered_signature', type: 'text', nullable: true })
+  deliveredSignature?: string | null;
+
+  @Column({ name: 'received_signature', type: 'text', nullable: true })
+  receivedSignature?: string | null;
+
   // ============================================================
   // USUARIO
   // ============================================================

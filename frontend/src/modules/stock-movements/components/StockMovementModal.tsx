@@ -12,6 +12,7 @@ import {
 import {
   Modal,
 } from "@/components/ui/Modal";
+import { SignatureCanvas } from "@/components/ui/SignatureCanvas";
 
 import {
   Button,
@@ -198,6 +199,8 @@ export function StockMovementModal({
   const [receivedBy, setReceivedBy] = useState("");
   const [areaManager, setAreaManager] = useState("");
   const [voucherComments, setVoucherComments] = useState("");
+  const [deliveredSignature, setDeliveredSignature] = useState("");
+  const [receivedSignature, setReceivedSignature] = useState("");
 
   const [
     lines,
@@ -884,6 +887,8 @@ export function StockMovementModal({
           receivedBy: withVoucher ? receivedBy.trim() : undefined,
           areaManager: withVoucher ? areaManager.trim() || undefined : undefined,
           voucherComments: withVoucher ? voucherComments.trim() || undefined : undefined,
+          deliveredSignature: withVoucher ? deliveredSignature || undefined : undefined,
+          receivedSignature: withVoucher ? receivedSignature || undefined : undefined,
         };
 
       try {
@@ -946,6 +951,7 @@ export function StockMovementModal({
         }
       }}
       size="2xl"
+      confirmOnClose
     >
       <form
         onSubmit={
@@ -1283,6 +1289,10 @@ export function StockMovementModal({
                 <div className="md:col-span-2">
                   <label className="mb-1 block text-sm font-medium text-gray-700">Comentarios adicionales</label>
                   <textarea value={voucherComments} onChange={(event) => setVoucherComments(event.target.value)} rows={2} placeholder="Observaciones del vale" disabled={loading} className="w-full rounded-lg border border-gray-300 bg-white p-3 outline-none focus:ring-2 focus:ring-orange-500" />
+                </div>
+                <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <SignatureCanvas label="Firma de quien entregó (opcional)" value={deliveredSignature} onChange={setDeliveredSignature} disabled={loading} />
+                  <SignatureCanvas label="Firma de quien recibió (opcional)" value={receivedSignature} onChange={setReceivedSignature} disabled={loading} />
                 </div>
               </div>
             )}

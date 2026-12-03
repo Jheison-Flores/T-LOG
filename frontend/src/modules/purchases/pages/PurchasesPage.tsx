@@ -56,6 +56,7 @@ import {
 import {
   PurchaseDetailModal,
 } from "../components/PurchaseDetailModal";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 
 import {
   ReceivePurchaseModal,
@@ -448,6 +449,8 @@ export function PurchasesPage() {
         search,
       ],
     );
+
+  const purchasePagination = useProgressivePagination(filteredPurchases, search);
 
   // ==========================================================
   // CREAR
@@ -894,7 +897,7 @@ export function PurchasesPage() {
 
       <PurchaseTable
         purchases={
-          filteredPurchases
+          purchasePagination.visibleItems
         }
 
         canEdit={
@@ -941,6 +944,7 @@ export function PurchasesPage() {
           downloadingExcelId
         }
       />
+      <PaginationControls page={purchasePagination.page} totalPages={purchasePagination.totalPages} total={filteredPurchases.length} rangeStart={purchasePagination.rangeStart} rangeEnd={purchasePagination.rangeEnd} onPageChange={purchasePagination.setPage} />
 
       {/* =====================================================
           MODAL CREAR

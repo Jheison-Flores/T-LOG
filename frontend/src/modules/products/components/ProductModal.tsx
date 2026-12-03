@@ -47,6 +47,7 @@ export function ProductModal({
       }
       open={open}
       onClose={onClose}
+      confirmOnClose
     >
 
       <ProductForm

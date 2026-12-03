@@ -419,7 +419,7 @@ export function RequestModal({
 
   return (
     <>
-      <Modal open={open} onClose={onClose} title="Nueva solicitud" size="2xl">
+      <Modal open={open} onClose={onClose} title="Nueva solicitud" size="2xl" confirmOnClose>
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* =====================================================
               CABECERA

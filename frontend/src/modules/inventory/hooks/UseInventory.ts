@@ -12,6 +12,7 @@ import type {
 
 export function useInventory(
   params?: InventorySearchParams,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: [
@@ -23,5 +24,6 @@ export function useInventory(
       inventoryService.getAll(
         params,
       ),
+    enabled,
   });
 }

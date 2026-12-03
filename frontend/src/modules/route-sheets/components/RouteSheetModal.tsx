@@ -671,7 +671,7 @@ export function RouteSheetModal({
         onClose
       }
       title="Registrar Hoja de Recorrido"
-      size="2xl"
+      size="2xl" confirmOnClose
     >
       <form
         onSubmit={

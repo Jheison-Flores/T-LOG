@@ -4,6 +4,7 @@ import { StockMovementModal } from "../components/StockMovementModal";
 import { EditVoucherLineModal } from "../components/EditVoucherLineModal";
 import { Button } from "@/components/ui";
 import { Card } from "@/components/ui/Card";
+import { PaginationControls, useProgressivePagination } from "@/components/ui/PaginationControls";
 import { useWarehouses } from "@/modules/warehouses/hooks/useWarehouses";
 
 import {
@@ -237,6 +238,11 @@ export function StockMovementsPage() {
         },
       );
     }, [movements, search, voucherFromDate, voucherToDate, voucherMineId, voucherMovementType]);
+
+  const movementPagination = useProgressivePagination(
+    filteredMovements,
+    `${search}|${voucherFromDate}|${voucherToDate}|${voucherMineId}|${voucherMovementType}`,
+  );
 
   // ============================================================
   // LOADING
@@ -561,7 +567,7 @@ export function StockMovementsPage() {
 
               <tbody className="divide-y divide-gray-100">
 
-        {filteredMovements.map(
+        {movementPagination.visibleItems.map(
                   (movement) => {
 
                     const product =
@@ -793,6 +799,15 @@ export function StockMovementsPage() {
           </div>
 
         )}
+
+        <PaginationControls
+          page={movementPagination.page}
+          totalPages={movementPagination.totalPages}
+          total={filteredMovements.length}
+          rangeStart={movementPagination.rangeStart}
+          rangeEnd={movementPagination.rangeEnd}
+          onPageChange={movementPagination.setPage}
+        />
 
       </Card>
 

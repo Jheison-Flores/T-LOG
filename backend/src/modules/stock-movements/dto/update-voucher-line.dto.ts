@@ -16,4 +16,6 @@ export class UpdateVoucherLineDto {
   @IsOptional() @IsString() receivedBy?: string;
   @IsOptional() @IsString() areaManager?: string;
   @IsOptional() @IsString() voucherComments?: string;
+  @IsOptional() @IsString() deliveredSignature?: string;
+  @IsOptional() @IsString() receivedSignature?: string;
 }

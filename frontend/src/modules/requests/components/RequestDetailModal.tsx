@@ -190,6 +190,7 @@ export function RequestDetailModal({
       title={
         request.requestNumber
       }
+      size="2xl"
     >
       <div className="space-y-6">
 
